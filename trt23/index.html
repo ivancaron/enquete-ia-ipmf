@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Enquete ao vivo</title>
+<style>
+:root{--navy:#101d2c;--gold:#c7a863;--gold2:#8a6f3c;--ivory:#fffaf0;--bg:#f7f3ea;--line:#dcd5c6;--mute:#5b6573}
+*{box-sizing:border-box;margin:0}
+body{font-family:Inter,system-ui,Arial,sans-serif;background:var(--bg);color:var(--navy);min-height:100vh}
+header{background:var(--navy);color:var(--ivory);padding:22px 20px 26px}
+header p{font-size:13px;letter-spacing:3px;text-transform:uppercase;color:var(--gold);font-weight:600}
+header h1{font-family:Georgia,serif;font-weight:600;font-size:30px;line-height:1.15;margin-top:8px}
+main{max-width:640px;margin:0 auto;padding:22px 18px 40px}
+.hint{color:var(--mute);font-size:15px;margin-bottom:16px}
+.opts{display:grid;gap:12px}
+button.opt{display:flex;align-items:center;gap:14px;width:100%;padding:16px 18px;border:1px solid #c8c1b9;background:var(--ivory);font:inherit;font-size:19px;font-weight:600;color:var(--navy);cursor:pointer;text-align:left;border-radius:6px}
+.dot{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;background:#fff;color:#8a6f3c;font-weight:700;font-size:20px;flex:none;overflow:hidden;border:1px solid #e3dccd}.dot img{width:100%;height:100%;object-fit:contain}.bar .nm{display:flex;align-items:center;gap:10px}.bar .dot{width:26px;height:26px;font-size:14px;border-radius:7px}.bar .fi{background:var(--gold)}body.tela .bar .dot{width:48px;height:48px;font-size:24px}
+button.opt.sel{border:2px solid var(--gold);background:#fff4d8}
+button.opt.sel::after{content:"✓ seu voto";margin-left:auto;font-size:14px;color:var(--gold2)}
+.res{margin-top:28px}
+.res h2{font-size:14px;letter-spacing:3px;text-transform:uppercase;color:var(--gold2);margin-bottom:12px}
+.bar{margin-bottom:12px}
+.bar .lab{display:flex;justify-content:space-between;font-size:16px;font-weight:600;margin-bottom:5px}
+.bar .tr{height:14px;background:#ebe5d8;border-radius:7px;overflow:hidden}
+.bar .fi{height:100%;border-radius:7px;transition:width .6s ease}
+.tot{color:var(--mute);font-size:14px;margin-top:6px}
+.st{font-size:13px;color:var(--mute);margin-top:18px}
+footer{text-align:center;color:var(--mute);font-size:13px;padding:0 0 24px}
+/* telão */
+body.tela header{padding:48px 80px}
+body.tela header h1{font-size:64px}
+body.tela header p{font-size:22px}
+body.tela main{max-width:1500px;padding:40px 80px}
+body.tela .vote,body.tela .hint{display:none}
+body.tela .res{margin-top:0}
+body.tela .res h2{font-size:22px}
+body.tela .bar{margin-bottom:26px}
+body.tela .bar .lab{font-size:34px}
+body.tela .bar .tr{height:34px;border-radius:17px}
+body.tela .tot{font-size:26px}
+</style>
+</head>
+<body>
+<header><p>2ª Semana Jurídica · EJUD23 · TRT-23</p><h1>Qual IA você mais usa no trabalho?</h1></header>
+<main>
+<p class="hint">Toque em uma opção. Dá para trocar o voto. Ninguém é identificado.</p>
+<div class="opts vote" id="opts"></div>
+<section class="res"><h2>Resultado ao vivo</h2><div id="bars"></div><p class="tot" id="tot"></p></section>
+<p class="st" id="st">Conectando…</p>
+</main>
+<footer>@ivancaron</footer>
+<script>
+const P={"ferramentas": {"t": "Qual IA você mais usa no trabalho?", "topic": "enquete-ferramentas-b8ebc1f30c", "o": [["chatgpt", "ChatGPT", "https://www.google.com/s2/favicons?domain=chatgpt.com&sz=128"], ["gemini", "Gemini", "https://www.google.com/s2/favicons?domain=gemini.google.com&sz=128"], ["claude", "Claude", "https://www.google.com/s2/favicons?domain=claude.ai&sz=128"], ["copilot", "Copilot", "https://www.google.com/s2/favicons?domain=copilot.microsoft.com&sz=128"], ["grok", "Grok", "https://www.google.com/s2/favicons?domain=grok.com&sz=128"], ["perplexity", "Perplexity", "https://www.google.com/s2/favicons?domain=perplexity.ai&sz=128"], ["tribunal", "Ferramenta do tribunal (Galileu, ChatJT)", ""], ["outra", "Outra", ""], ["nenhuma", "Ainda não uso", ""]]}, "assistentes": {"t": "O que você delegaria a um assistente pessoal de IA?", "topic": "enquete-assistentes-de104a568f", "o": [["agenda", "Agenda e compromissos", ""], ["emails", "E-mails e ofícios", ""], ["pesquisa", "Pesquisa de jurisprudência", ""], ["resumo", "Resumo de autos", ""], ["prazos", "Controle de prazos", ""], ["administrativo", "Pedidos administrativos", ""], ["nada", "Nada por enquanto", ""]]}};
+const q=new URLSearchParams(location.search);const KS=Object.keys(P);const K=KS.includes(q.get("e"))?q.get("e"):KS[0];const C=P[K];
+document.querySelector("header h1").textContent=C.t;document.title=C.t+" · Enquete";
+if(q.has("tela"))document.body.classList.add("tela");
+const URL_T="https://ntfy.sh/"+C.topic;const O=C.o;
+let me=null,mine=null;
+try{me=localStorage.getItem("eq_id");if(!me){me=Math.random().toString(36).slice(2,10);localStorage.setItem("eq_id",me)}mine=localStorage.getItem("eq_v_"+K)}catch(e){me=Math.random().toString(36).slice(2,10)}
+const votes={};const seen=new Set();
+const opts=document.getElementById("opts"),bars=document.getElementById("bars"),tot=document.getElementById("tot"),st=document.getElementById("st");
+function icon(src,n){const d=document.createElement("span");d.className="dot";if(src){const i=document.createElement("img");i.src=src;i.alt="";i.onerror=()=>{i.remove();d.textContent=n[0]};d.append(i)}else{d.textContent=n==="Outra"||n==="Outro"?"+":"–"}return d}
+O.forEach(([k,n,src])=>{const b=document.createElement("button");b.className="opt";b.dataset.k=k;const t=document.createElement("span");t.textContent=n;b.append(icon(src,n),t);b.onclick=()=>vote(k);opts.append(b);
+const r=document.createElement("div");r.className="bar";r.innerHTML='<div class="lab"><span class="nm"></span><span class="ct"></span></div><div class="tr"><div class="fi"></div></div>';const nm=r.querySelector(".nm");nm.append(icon(src,n));const tx=document.createElement("span");tx.textContent=n;nm.append(tx);r.id="b_"+k;bars.append(r)});
+function paint(){document.querySelectorAll("button.opt").forEach(b=>b.classList.toggle("sel",b.dataset.k===mine));const cnt={};O.forEach(o=>cnt[o[0]]=0);let T=0;Object.values(votes).forEach(v=>{if(cnt[v]!==undefined){cnt[v]++;T++}});
+const mx=Math.max(1,...Object.values(cnt));O.forEach(([k])=>{const r=document.getElementById("b_"+k);const p=T?Math.round(cnt[k]*100/T):0;r.querySelector(".ct").textContent=cnt[k]+" · "+p+"%";r.querySelector(".fi").style.width=(T?cnt[k]*100/mx:0)+"%"});tot.textContent=T+(T===1?" pessoa respondeu":" pessoas responderam")}
+function take(m){if(!m||m.event!=="message"||seen.has(m.id))return;seen.add(m.id);const p=String(m.message||"").split(":");if(p.length===3&&p[0]==="v"&&/^[a-z0-9]{4,12}$/.test(p[1]))votes[p[1]]=p[2]}
+async function vote(k){mine=k;try{localStorage.setItem("eq_v_"+K,k)}catch(e){}votes[me]=k;paint();try{await fetch(URL_T,{method:"POST",body:"v:"+me+":"+k});st.textContent="Voto registrado. Obrigado!"}catch(e){st.textContent="Não consegui enviar. Tente de novo."}}
+async function load(){try{const r=await fetch(URL_T+"/json?poll=1&since=all");const t=await r.text();t.split("\n").forEach(l=>{if(l.trim())try{take(JSON.parse(l))}catch(e){}});paint();if(st.textContent==="Conectando…")st.textContent="Ao vivo"}catch(e){}}
+function live(){try{const es=new EventSource(URL_T+"/sse");es.onopen=()=>st.textContent="Ao vivo";es.onmessage=e=>{try{take(JSON.parse(e.data));paint()}catch(x){}}}catch(e){}}
+paint();load().then(live);setInterval(load,10000);
+</script>
+</body>
+</html>
